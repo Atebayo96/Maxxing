@@ -1,0 +1,104 @@
+name: Render sleep carousel
+on:
+  push:
+    paths:
+      - '.github/workflows/render-sleep.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - name: Render five original graphics
+        run: |
+          mkdir -p sleep-v2
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import math
+          W,H=1080,1920
+          ink='#101218'; paper='#F6F0E5'; red='#FF5044'; mint='#C8F46B'; gray='#A6A9B3'
+          bold='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+          regular='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+          def font(s,b=True): return ImageFont.truetype(bold if b else regular,s)
+          def text(d,x,y,t,s,c,b=True): d.text((x,y),t,font=font(s,b),fill=c,anchor='lt')
+          def lines(d,x,y,ls,s,c,spacing=12):
+              for i,l in enumerate(ls): text(d,x,y+i*(s+spacing),l,s,c)
+          def ring(d,x,y,r,c,w=10): d.ellipse((x-r,y-r,x+r,y+r),outline=c,width=w)
+          def base(i):
+              im=Image.new('RGB',(W,H),ink); d=ImageDraw.Draw(im)
+              for y in range(150,1740,80):
+                  for x in range(74,1030,80): d.ellipse((x,y,x+2,y+2),fill='#30343C')
+              d.rectangle((72,72,1008,78),fill=red)
+              text(d,72,105,'MAXXING / SLEEP LAB',30,paper)
+              text(d,895,105,f'0{i}/05',30,gray)
+              for k in range(5): d.rounded_rectangle((72+k*189,1710,72+k*189+174,1720),radius=5,fill=red if k<i else '#353842')
+              text(d,72,1751,'@MAXXINGHACKS',29,gray)
+              if i<5: text(d,785,1751,'SUITE  ›',30,paper)
+              return im,d
+          def label(d,t): 
+              d.rounded_rectangle((72,205,510,266),radius=30,fill=red)
+              text(d,96,219,t,30,ink)
+          def panel(d,ls,small):
+              d.rounded_rectangle((72,1285,1008,1625),radius=30,fill=paper)
+              text(d,110,1320,'LE RÉFLEXE À ADOPTER',27,'#B52D25')
+              lines(d,110,1381,ls,49,ink,12)
+              if small: text(d,110,1557,small,25,'#555962',False)
+          def alarm(d,x,y,r):
+              ring(d,x,y,r,paper,18); ring(d,x,y,r-33,'#4B4F59',4)
+              for j in range(12):
+                  a=j*math.pi/6; d.line((x+math.sin(a)*(r-60),y-math.cos(a)*(r-60),x+math.sin(a)*(r-37),y-math.cos(a)*(r-37)),fill=paper,width=7)
+              d.line((x,y,x-r*.43,y-r*.23),fill=red,width=21); d.line((x,y,x+r*.12,y-r*.59),fill=red,width=21); d.ellipse((x-15,y-15,x+15,y+15),fill=red)
+          im,d=base(1); label(d,'DOSSIER 01 / SOMMEIL')
+          lines(d,72,323,['4 ERREURS','QUI SABOTENT'],90,paper,6)
+          lines(d,72,525,['TON','SOMMEIL.'],142,red,0)
+          alarm(d,540,1165,276)
+          d.polygon([(800,850),(735,1005),(815,1005),(750,1160),(945,947),(851,947),(915,850)],fill=red)
+          text(d,72,1515,'Tu en fais peut-être déjà plusieurs.',39,paper)
+          im.save('sleep-v2/01.png',optimize=True)
+          im,d=base(2); label(d,'ERREUR 01 / CAFÉINE')
+          lines(d,72,330,['TU BOIS DU','CAFÉ TROP','TARD.'],105,paper,5)
+          d.rounded_rectangle((254,848,718,1175),radius=60,fill=paper)
+          d.ellipse((645,885,878,1098),outline=paper,width=43)
+          d.ellipse((275,825,695,905),fill='#8D4F3C'); d.line((200,1200,850,1200),fill=red,width=14)
+          for x in [350,475,600]: d.arc((x,712,x+110,850),180,345,fill=red,width=11)
+          panel(d,['Évite la caféine au','moins 6 h avant de dormir.'],'Café, thé fort, boissons énergisantes.')
+          im.save('sleep-v2/02.png',optimize=True)
+          im,d=base(3); label(d,'ERREUR 02 / RYTHME')
+          lines(d,72,330,['TU TE COUCHES','À DES HEURES','IRRÉGULIÈRES.'],84,paper,14)
+          for x,y,ang in [(320,990,0),(755,1000,1)]:
+              alarm(d,x,y,186)
+          d.line((515,990,560,990),fill=red,width=10)
+          text(d,240,1210,'23:00',40,mint); text(d,680,1210,'02:00',40,red)
+          panel(d,['Stabilise tes horaires','de coucher et de lever.'],'Même le week-end, autant que possible.')
+          im.save('sleep-v2/03.png',optimize=True)
+          im,d=base(4); label(d,'ERREUR 03 / LUMIÈRE')
+          lines(d,72,330,['TA SOIRÉE EST','TROP','LUMINEUSE.'],93,paper,10)
+          d.rounded_rectangle((355,778,725,1240),radius=45,outline=paper,width=18)
+          d.rounded_rectangle((382,810,698,1190),radius=22,fill='#7DA1FA')
+          for a in range(0,360,30):
+              rad=math.radians(a); x=540+math.cos(rad)*300; y=1005+math.sin(rad)*300
+              d.line((x,y,x+math.cos(rad)*65,y+math.sin(rad)*65),fill=red,width=11)
+          ring(d,540,1000,92,paper,12)
+          panel(d,['Réduis la lumière','avant le coucher.'],'Baisse l’intensité des lampes et écrans.')
+          im.save('sleep-v2/04.png',optimize=True)
+          im,d=base(5); label(d,'ERREUR 04 / TEMPÉRATURE')
+          lines(d,72,330,['TA CHAMBRE','EST TROP','CHAUDE.'],103,paper,8)
+          d.rounded_rectangle((475,770,605,1120),radius=65,outline=paper,width=18)
+          d.ellipse((410,1030,670,1290),fill=paper)
+          d.rounded_rectangle((515,885,565,1160),radius=25,fill=red)
+          d.ellipse((449,1069,631,1251),fill=red)
+          for y in range(810,1060,60): d.line((625,y,690,y),fill=paper,width=7)
+          panel(d,['Privilégie une','pièce fraîche.'],'Adapte la température à ton confort.')
+          text(d,72,1651,'Conseils de mode de vie, pas un avis médical.',26,gray,False)
+          im.save('sleep-v2/05.png',optimize=True)
+          PY
+      - name: Commit rendered PNGs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sleep-v2
+          git diff --cached --quiet || git commit -m "Render sleep carousel PNGs"
+          git push

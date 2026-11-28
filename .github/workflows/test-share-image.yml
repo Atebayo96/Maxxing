@@ -1,0 +1,24 @@
+name: Test shared image
+on:
+  push:
+    paths:
+      - '.github/workflows/test-share-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm install playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch(); const p=await b.newPage(); const r=await p.goto('https://chatgpt.com/s/m_6b0b3ba12944819192a8c50707aaacd3',{waitUntil:'domcontentloaded',timeout:60000}); console.log('HTTP',r.status()); await p.waitForTimeout(8000); console.log(await p.title()); console.log(await p.locator('img').evaluateAll(xs=>xs.map(x=>({width:x.naturalWidth,height:x.naturalHeight,host: (()=>{try{return new URL(x.currentSrc).hostname}catch{return ''}})()})))); await p.screenshot({path:'probe.png'}); await b.close()})().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: share-probe
+          path: probe.png
